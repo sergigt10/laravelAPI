@@ -34,7 +34,7 @@ class NoticiaResource extends JsonResource
             'id'         => $this->id,
             'slug'       => $this->slug,
             'data_publicacio'       => $this->dia ? $this->dia->format('d/m/Y') : null,
-            'imatge'     => $this->imatge1 ? asset('storage/' . $this->imatge1) : null,
+            'imatge' => $this->imatge1 ? str_replace('http://127.0.0.1:8000', 'http://192.168.1.140:8000', asset('storage/' . $this->imatge1)) : null,
             'categoria' => $this->categoria,
             // Si no troba l'idioma demanat, agafa el primer que trobi (fallback)
             'titol'      => $translation->titol ?? $this->translations->first()->titol ?? null,

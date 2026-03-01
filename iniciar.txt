@@ -1,0 +1,12 @@
+# Terminal 1 (L'API): #
+php artisan serve --host=0.0.0.0 --port=8000
+
+Això manté l'API funcionant perquè el mòbil pugui carregar les dades inicials.
+
+# Terminal 2 (El canal de comunicació): #
+php artisan reverb:start --debug
+
+El flag --debug és clau: veuràs un missatge cada cop que el mòbil es connecti.
+
+# Terminal 3 (El missatger): #
+php artisan queue:listen

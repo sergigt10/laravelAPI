@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Events\NoticiaEsborrada;
 use App\Http\Controllers\Controller;
 
 use App\Traits\DefaultContent; 
@@ -10,6 +11,8 @@ use App\Traits\ManageImage;
 
 use App\Models\Noticia;
 use Illuminate\Http\Request;
+
+use App\Events\NoticiaPublicada;
 
 class NoticiaController extends Controller
 {
@@ -67,6 +70,10 @@ class NoticiaController extends Controller
         // $request->translations es l'array que es crea en els HTML. Per exemple: translations[cat][titol], translations[esp][titol], ...
         // Gràcies al PHP capta aquesta informació i la converteix en un array multidimensional.
         $this->saveTranslations($noticia, $request->translations);
+
+        // --- Enviem la notícia per WebSocket ---
+        // Fem servir broadcast(...) per assegurar que Laravel Reverb ho enviï
+        broadcast(new NoticiaPublicada($noticia->fresh()))->toOthers();
         
         return redirect()->route('backend.noticies.index')
                         ->with('estat', 'Notícia creada correctament');
@@ -114,13 +121,26 @@ class NoticiaController extends Controller
         //          "descripcio" => "<p>Prova CAT</p>"
         // ]
         $this->saveTranslations($noticia, $request->translations);
-        
+
+        // --- LA LÒGICA PER AL MÒBIL ---
+        if ($noticia->actiu) {
+            // Si està activa, enviem la notícia completa per actualitzar-la
+            broadcast(new NoticiaPublicada($noticia->fresh()))->toOthers(); 
+        } else {
+            // Si NO està activa, enviem l'ID a l'esdeveniment d'esborrat
+            // Això farà que l'app la tregui de la llista immediatament.
+            broadcast(new NoticiaEsborrada($noticia->id))->toOthers();
+        }
+            
         return redirect()->route('backend.noticies.index')
                         ->with('estat', 'Notícia actualitzada correctament');
     }
 
     public function destroy(Noticia $noticia)
     {
+        // Enviem la notícia abans de borrar-la perquè el WebSocket porti l'ID correcte
+        broadcast(new NoticiaEsborrada($noticia->id))->toOthers();
+
         $this->cleanupImages($noticia); 
         $noticia->delete();
         
